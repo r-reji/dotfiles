@@ -115,7 +115,7 @@ fi
 
 export FZF_DEFAULT_COMMAND='fdfind --strip-cwd-prefix --hidden --exclude .git'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_ALT_C_COMMAND='fdfind --type d --strip-cwd-prefix --hidden --exclude .git'
+export FZF_ALT_C_COMMAND="fdfind --type d --hidden --exclude .git . $HOME"
 export FZF_CTRL_T_OPTS="--preview 'batcat --style=numbers --color=always --line-range :500 {}' --preview-window=right:60%"
 
 # Launch tmux from fzf, absolute path as $PATH sometimes gets weird
