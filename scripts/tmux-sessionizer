@@ -4,7 +4,7 @@ if [[ $# -eq 1 ]]; then
     selected=$1
 else
     # Strictly searches ~/dev for .git folders
-    selected=$(find "$HOME/dev" -name ".git" -type d -prune 2>/dev/null | sed 's/\/.git$//' | fzf --prompt="🐙 Git Repos > ")
+    selected=$(find "$HOME/dev" -name ".git" -type d -prune 2>/dev/null | sed 's/\/.git$//' | fzf --prompt="Repositories > ")
 fi
 
 # ESC -> exit gracefully
@@ -18,13 +18,13 @@ tmux_running=$(pgrep tmux)
 
 # Tmux server not running
 if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
-    tmux new-session -s "$selected_name" -c "$selected"
+    tmux new-session -s "$selected_name" -n main -c "$selected"
     exit 0
 fi
 
 # Tmux server alive, session does not exist
 if ! tmux has-session -t="$selected_name" 2> /dev/null; then
-    tmux new-session -ds "$selected_name" -c "$selected"
+    tmux new-session -ds "$selected_name" -n main -c "$selected"
 fi
 
 # Tmux server alive, session exists
