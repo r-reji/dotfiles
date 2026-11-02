@@ -1,7 +1,7 @@
 # ==========================================
 # Theme
 # ==========================================
-theme = "Catppuccin Macchiato"
+theme = "Catppuccin Mocha"
 bold-is-bright = true
 term = xterm-256color
 

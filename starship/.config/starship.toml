@@ -5,7 +5,7 @@ $git_branch$git_state$git_status$docker_context$python$conda$golang$cpp$java$cmd
 $character
 """
 
-palette = "catppuccin_macchiato"
+palette = "catppuccin_mocha"
 
 [username]
 style_user = "green italic bold"
@@ -56,24 +56,24 @@ format = "[$symbol($profile)]($style) "
 
 [git_status]
 format = '([\[$all_status$ahead_behind\]]($style) )'
-stashed = "[${count}*](flamingo)" 
-modified = "[${count}+](yellow)" 
-deleted =  "[${count}-](red)" 
-conflicted =  "[${count}~](red)" 
+stashed = "[${count}*](flamingo)"
+modified = "[${count}+](yellow)"
+deleted =  "[${count}-](red)"
+conflicted =  "[${count}~](red)"
 ahead = "⇡${count}"
 behind = "⇣${count}"
-untracked = "[${count}?](blue)" 
-staged = "[${count}+](green)" 
+untracked = "[${count}?](blue)"
+staged = "[${count}+](green)"
 
 [git_state]
 style =	"bold red"
 format = "[$state( $progress_current/$progress_total)]($style) "
 rebase = "rebase"
-merge = "merge"	
+merge = "merge"
 revert = "revert"
 cherry_pick = "cherry"
-bisect = "bisect"	
-am = "am"	
+bisect = "bisect"
+am = "am"
 am_or_rebase = "am/rebase"
 
 [python]
