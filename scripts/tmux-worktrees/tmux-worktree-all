@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Pick any .worktrees/ checkout of any repo under ~/dev, from anywhere.
+#
+#   enter   switch to its session, recreating the worktree dir and the session if missing.
+#   ctrl-x  remove the worktree, its branch and its session. Refused as a whole if the
+#           worktree is dirty or the branch is unmerged; nothing is forced.
+#   alt-x   the same, forced: uncommitted changes and unmerged commits are lost.
+#
+# A worktree whose directory was deleted by hand stays registered in git and is listed as
+# [missing] until removed. Nothing is fetched and nothing is removed without a key press.
+# Worktrees outside <repo>/.worktrees/ are not listed.
+#
+# open, remove and force-remove are delegated to tmux-worktree, run from the worktree's repo.
+
+dev_dir=$HOME/dev
+
+repo_roots() {
+    find "$dev_dir" -name .git -type d -prune 2>/dev/null | sed 's#/\.git$##'
+}
+
+# One line per worktree: <repo root> TAB <branch> TAB <repo>/<branch>[ [missing]]
+list_worktrees() {
+    local repo
+    while IFS= read -r repo; do
+        git -C "$repo" worktree list --porcelain | awk -v repo="$repo" -v name="$(basename "$repo")" '
+            $1 == "worktree" { path = $2; branch = ""; state = "" }
+            $1 == "branch"   { branch = substr($2, length("refs/heads/") + 1) }
+            $1 == "prunable" { state = " [missing]" }
+            $0 == "" && index(path, repo "/.worktrees/") == 1 {
+                printf "%s\t%s\t%s/%s%s\n", repo, branch, name, branch, state
+            }'
+    done < <(repo_roots)
+}
+
+preview() {
+    local repo=$1 branch=$2 dir=$1/.worktrees/$2
+    git -C "$repo" log -3 --format='%h %cr %s' "$branch"
+    echo
+    if [[ -d $dir ]]; then
+        git -C "$dir" status --short --branch
+    else
+        echo 'directory missing: ctrl-x forgets it and deletes the branch, enter recreates it'
+    fi
+}
+
+in_repo() {
+    local repo=$1
+    shift
+    cd "$repo" && tmux-worktree "$@"
+}
+
+pick_worktree() {
+    fzf --prompt='All worktrees > ' --delimiter '\t' --with-nth 3 \
+        --bind "start:reload($0 list)" \
+        --bind "ctrl-x:execute($0 remove {1} {2})+reload($0 list)" \
+        --bind "alt-x:execute($0 force-remove {1} {2})+reload($0 list)" \
+        --preview "$0 preview {1} {2}" \
+        < /dev/null
+}
+
+main() {
+    local repo branch
+    IFS=$'\t' read -r repo branch _ <<< "$(pick_worktree)"
+    [[ -n $branch ]] && in_repo "$repo" open "$branch"
+}
+
+case $1 in
+    list)         list_worktrees ;;
+    preview)      preview "$2" "$3" ;;
+    remove)       in_repo "$2" remove "$3" ;;
+    force-remove) in_repo "$2" force-remove "$3" ;;
+    *)            main ;;
+esac

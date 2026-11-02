@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Switch tmux session by git branch, from any pane of a repo or of one of its worktrees.
+#
+# Every branch gets a worktree at <repo>/.worktrees/<branch> and a tmux session named
+# <repo>/<branch>. The branch checked out in the main checkout uses the repo's own session.
+#
+#   enter   switch to the highlighted branch, creating its worktree and session if missing.
+#           With no match, the typed text becomes a new branch off origin/HEAD.
+#   ctrl-x  remove the highlighted worktree, its branch and its session. Refused as a whole
+#           if the worktree is dirty or the branch is unmerged; nothing is forced.
+#
+# On start, worktrees whose branch is merged into origin/HEAD or whose remote branch was
+# deleted are removed, session included. A session is never removed for any other reason.
+#
+# list, open <branch>, remove <branch> and force-remove <branch> are callbacks, run by fzf
+# and by tmux-worktree-all.
+
+locate_repo() {
+    local common_git_dir
+    common_git_dir=$(git rev-parse --path-format=absolute --git-common-dir) || return
+    repo_root=$(dirname "$common_git_dir")
+    repo_name=$(basename "$repo_root" | tr . _)
+    worktrees_dir=$repo_root/.worktrees
+    git_exclude_file=$common_git_dir/info/exclude
+}
+
+wait_for_key() {
+    read -rsn1
+}
+
+hide_worktrees_dir_from_git_status() {
+    grep -qxF '.worktrees/' "$git_exclude_file" 2>/dev/null || echo '.worktrees/' >> "$git_exclude_file"
+}
+
+is_main_checkout_branch() {
+    local branch=$1
+    [[ $branch == "$(git branch --show-current)" ]]
+}
+
+checkout_dir() {
+    local branch=$1
+    if is_main_checkout_branch "$branch"; then
+        echo "$repo_root"
+    else
+        echo "$worktrees_dir/$branch"
+    fi
+}
+
+session_name() {
+    local branch=$1
+    if is_main_checkout_branch "$branch"; then
+        echo "$repo_name"
+    else
+        echo "$repo_name/${branch//[.:]/_}"    # tmux stores . and : as _
+    fi
+}
+
+list_branches() {
+    # origin/HEAD shows up as "origin" or "HEAD" and is not a branch
+    git branch --all --format='%(refname:short)' | sed 's#^origin/##' | grep -vxE 'HEAD|origin' | sort -u
+}
+
+finished_branches() {
+    git branch --merged origin/HEAD --no-contains origin/HEAD --format='%(refname:short)' 2>/dev/null
+    git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2 == "[gone]" { print $1 }'
+}
+
+remove_worktree() {
+    local branch=$1 branch_delete_flag=$2
+    shift 2
+    git worktree remove "$@" "$worktrees_dir/$branch" || return
+    git branch "$branch_delete_flag" "$branch" || return
+    tmux kill-session -t="$(session_name "$branch")" 2>/dev/null
+    return 0
+}
+
+# Same rule as `git branch -d`: merged into the upstream if there is one, else into HEAD.
+branch_is_merged() {
+    local branch=$1 base
+    base=$(git rev-parse -q --verify "$branch@{upstream}" 2>/dev/null) || base=HEAD
+    git merge-base --is-ancestor "$branch" "$base"
+}
+
+# Checked before removing anything, so an unmerged branch is never left without its worktree.
+remove_merged_worktree() {
+    local branch=$1
+    branch_is_merged "$branch" || { echo "error: branch '$branch' is not fully merged, nothing removed" >&2; return 1; }
+    remove_worktree "$branch" -d
+}
+
+remove_finished_worktrees() {
+    git fetch --prune -q origin 2>/dev/null
+    local branch
+    for branch in $(finished_branches); do
+        if [[ -d $worktrees_dir/$branch ]]; then
+            remove_worktree "$branch" -D
+        fi
+    done
+}
+
+pick_branch() {
+    fzf --prompt='Worktrees > ' \
+        --bind "start:reload($0 list)" \
+        --bind 'enter:accept-or-print-query' \
+        --bind "ctrl-x:execute($0 remove {})+reload($0 list)" \
+        < /dev/null
+}
+
+branch_exists() {
+    local branch=$1
+    git show-ref -q --verify "refs/heads/$branch" || git show-ref -q --verify "refs/remotes/origin/$branch"
+}
+
+new_branch_base() {
+    if git rev-parse -q --verify origin/HEAD >/dev/null; then
+        echo origin/HEAD
+    else
+        echo HEAD
+    fi
+}
+
+add_worktree() {
+    local branch=$1 dir=$2
+    git worktree prune    # a worktree dir deleted by hand blocks re-adding its branch
+    if branch_exists "$branch"; then
+        git worktree add "$dir" "$branch"
+    else
+        git worktree add --no-track -b "$branch" "$dir" "$(new_branch_base)"
+    fi
+}
+
+open_branch() {
+    local branch=$1 dir session
+    dir=$(checkout_dir "$branch")
+    session=$(session_name "$branch")
+    if [[ ! -d $dir ]]; then
+        add_worktree "$branch" "$dir" || { wait_for_key; exit 1; }
+    fi
+    tmux has-session -t="$session" 2>/dev/null || tmux new-session -ds "$session" -n main -c "$dir"
+    tmux switch-client -t="$session"
+}
+
+main() {
+    hide_worktrees_dir_from_git_status
+    remove_finished_worktrees
+    local branch
+    branch=$(pick_branch)
+    [[ -n $branch ]] && open_branch "$branch"
+}
+
+locate_repo || { wait_for_key; exit 1; }
+cd "$repo_root"    # the pane's directory may be a worktree that is about to be removed
+case $1 in
+    list)         list_branches ;;
+    open)         open_branch "$2" ;;
+    remove)       remove_merged_worktree "$2" || wait_for_key ;;
+    force-remove) remove_worktree "$2" -D --force || wait_for_key ;;
+    *)            main ;;
+esac

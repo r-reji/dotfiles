@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Prompt directory inside a git checkout: <repo>/<path>, or <repo>/<TICKET>/<path> inside a
+# worktree, where TICKET is the leading ticket id of the branch the worktree is named after.
+
+checkout_root=$(git rev-parse --show-toplevel)
+repo_root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+path_in_checkout=$(git rev-parse --show-prefix)
+
+shown=$(basename "$repo_root")
+if [[ $checkout_root != "$repo_root" ]]; then
+    branch=$(basename "$checkout_root")
+    if [[ $branch =~ ^[A-Za-z]+-[0-9]+ ]]; then
+        shown+=/${BASH_REMATCH[0]}
+    else
+        shown+=/$branch
+    fi
+fi
+if [[ -n $path_in_checkout ]]; then
+    shown+=/${path_in_checkout%/}
+fi
+echo "$shown"
