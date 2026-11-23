@@ -61,7 +61,7 @@ fi
 set -o vi
 
 # ===================
-# Directory Cache Warmer (for sessionizer)
+# Directory Cache Warmer (for sessioniser)
 # ===================
 (fdfind --hidden --type d '^.git$' ~ > /dev/null 2>&1 &)
 
@@ -120,5 +120,5 @@ export FZF_CTRL_T_OPTS="--preview 'batcat --style=numbers --color=always --line-
 
 # Launch tmux from fzf, absolute path as $PATH sometimes gets weird
 if [[ -z "$TMUX" ]]; then
-    bind -x '"\C-f": "$HOME/.local/bin/tmux-sessionizer"'
+    bind -x '"\C-f": "$HOME/.local/bin/tmux-sessioniser"'
 fi

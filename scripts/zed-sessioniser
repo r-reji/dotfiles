@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+selected=$(find "$HOME/dev" -name ".git" -type d -prune 2>/dev/null | sed 's/\/.git$//' | fzf --prompt="Repositories > ")
+[[ -z $selected ]] && exit 0
+
+session=$(tmux list-sessions -F "#{session_name}"$'\t'"#{session_path}" 2>/dev/null \
+    | awk -F '\t' -v dir="$selected" '$2 == dir { print $1; exit }')
+
+if [[ -n $session ]]; then
+    switch_to=(tmux switch-client -t "=$session")
+else
+    switch_to=(zed -r "$selected")
+fi
+
+# !: Run after this task exits, or Zed swaps projects with the task terminal still open.
+setsid -f sh -c 'sleep 0.3; "$@"' _ "${switch_to[@]}" </dev/null >/dev/null 2>&1

@@ -15,9 +15,9 @@ alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo
 # ===================
 alias cn='code -n'
 alias cr='code -r'
-alias z='zed'
-alias zn='zed -n'
-alias zr='zed -r'
+alias z='zed -r'
+# alias zn='zed -n'
+alias zr='zed -r "$(tmux display-message -p "#{session_path}")"'
 
 # ===================
 # Git

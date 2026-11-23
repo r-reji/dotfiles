@@ -7,6 +7,7 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "window_title_format": "${projectName}${separator}${fileName}",
   "auto_install_extensions": {
     "catppuccin": true,
     "catppuccin-icons": true,

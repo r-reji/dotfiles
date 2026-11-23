@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-s ctrl-f": ["task::Spawn", { "task_name": "sessioniser" }]
+    }
+  }
+]
