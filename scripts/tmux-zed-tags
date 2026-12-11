@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+# Persists the @zed_sync session tag across tmux-resurrect save and restore.
+
+tags_file="${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect/zed_sync_sessions"
+
+case $1 in
+    save)
+        tmux list-sessions -f '#{@zed_sync}' -F '#{session_name}' > "$tags_file"
+        ;;
+    restore)
+        [[ -f $tags_file ]] || exit 0
+        while read -r session; do
+            tmux set-option -t "=$session" @zed_sync 1 2>/dev/null
+        done < "$tags_file"
+        ;;
+esac

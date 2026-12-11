@@ -70,31 +70,6 @@ mkdir -p "$HOME/.local/bin"
 ln -sf /usr/bin/fdfind "$HOME/.local/bin/fd"
 ln -sf /usr/bin/batcat "$HOME/.local/bin/bat"
 
-# Symlink the sessioniser script
-echo "Linking tmux-sessioniser..."
-chmod +x $HOME/dev/personal/dotfiles/scripts/tmux-sessioniser
-ln -sf "$HOME/dev/personal/dotfiles/scripts/tmux-sessioniser" "$HOME/.local/bin/tmux-sessioniser"
-
-# Symlink the Zed sessioniser script
-echo "Linking zed-sessioniser..."
-chmod +x $HOME/dev/personal/dotfiles/scripts/zed-sessioniser
-ln -sf "$HOME/dev/personal/dotfiles/scripts/zed-sessioniser" "$HOME/.local/bin/zed-sessioniser"
-
-# Symlink the worktree picker
-echo "Linking tmux-worktree..."
-chmod +x $HOME/dev/personal/dotfiles/scripts/tmux-worktrees/tmux-worktree
-ln -sf "$HOME/dev/personal/dotfiles/scripts/tmux-worktrees/tmux-worktree" "$HOME/.local/bin/tmux-worktree"
-
-# Symlink the global worktree picker
-echo "Linking tmux-worktree-all..."
-chmod +x $HOME/dev/personal/dotfiles/scripts/tmux-worktrees/tmux-worktree-all
-ln -sf "$HOME/dev/personal/dotfiles/scripts/tmux-worktrees/tmux-worktree-all" "$HOME/.local/bin/tmux-worktree-all"
-
-# Symlink the starship prompt directory helper
-echo "Linking starship-repo-path..."
-chmod +x $HOME/dev/personal/dotfiles/scripts/starship-repo-path
-ln -sf "$HOME/dev/personal/dotfiles/scripts/starship-repo-path" "$HOME/.local/bin/starship-repo-path"
-
 # ==============================================================================
 # Install System Utilities (GNOME Tweaks, Ulauncher)
 # ==============================================================================
@@ -254,6 +229,9 @@ if [ -d "$DOTFILES_DIR" ]; then
             warn "Folder $folder not found in dotfiles, skipping..."
         fi
     done
+
+    stow -R -t "$HOME/.local/bin" --ignore='^tmux-worktrees$' scripts
+    success "Stowed scripts"
 else
     error "Dotfiles directory not found at $DOTFILES_DIR"
 fi
