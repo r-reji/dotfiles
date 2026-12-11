@@ -11,7 +11,7 @@ case $1 in
     restore)
         [[ -f $tags_file ]] || exit 0
         while read -r session; do
-            tmux set-option -t "=$session" @zed_sync 1 2>/dev/null
+            tmux set-option -t "=$session:" @zed_sync 1 2>/dev/null
         done < "$tags_file"
         ;;
 esac

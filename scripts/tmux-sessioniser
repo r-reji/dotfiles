@@ -26,7 +26,7 @@ fi
 if ! tmux has-session -t="$selected_name" 2> /dev/null; then
     tmux new-session -ds "$selected_name" -n main -c "$selected"
 fi
-tmux set-option -t "=$selected_name" @zed_sync 1
+tmux set-option -t "=$selected_name:" @zed_sync 1
 
 # Tmux server alive, session exists
 if [[ -z $TMUX ]]; then
